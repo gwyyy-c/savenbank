@@ -74,15 +74,13 @@ $currentUserEmail = $_SESSION['user_email'] ?? '';
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         <?php 
-                        // LOOP through users array
                         if (count($users) > 0):
                             foreach ($users as $index => $user): 
-                                // STRING METHODS
-                                $fullname = $user['firstname'] . ' ' . $user['lastname']; // Concatenation
+                                $fullname = $user['firstname'] . ' ' . $user['lastname'];
                                 $initials = strtoupper(substr($user['firstname'], 0, 1) . substr($user['lastname'], 0, 1));
                                 $formattedDate = date('M d, Y', strtotime($user['created_at']));
                                 
-                                // CONDITIONAL - Check if current user
+                                //Check if current user
                                 $isCurrentUser = ($user['email'] === $currentUserEmail);
                                 $rowClass = $isCurrentUser ? 'bg-blue-50' : '';
                         ?>
@@ -151,7 +149,6 @@ $currentUserEmail = $_SESSION['user_email'] ?? '';
                 <h3 class="text-gray-600 text-sm font-medium">Your Position</h3>
                 <p class="text-3xl font-bold text-green-600">
                     <?php 
-                    // LOOP to find current user position
                     $position = 0;
                     for ($i = 0; $i < count($users); $i++) {
                         if ($users[$i]['email'] === $currentUserEmail) {
