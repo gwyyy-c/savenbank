@@ -1,0 +1,36 @@
+-- Create database
+CREATE DATABASE IF NOT EXISTS free_money_db;
+
+-- Use the database
+USE free_money_db;
+
+-- Create users table
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    firstname VARCHAR(50) NOT NULL,
+    lastname VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    hash_password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Create index on email for faster searches
+CREATE INDEX idx_email ON users(email);
+
+-- Insert sample users (FOR TESTING)
+INSERT INTO users (firstname, lastname, email, hash_password) VALUES
+('Juan', 'Batumbakal', 'juanbt@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'),
+('Maria', 'Mercedes', 'mariam@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'),
+('Tom', 'Cruz', 'tomcruz@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
+
+-- Note: For easy testing the password for all sample users is "password"
+
+-- Display all tables
+SHOW TABLES;
+
+-- Display users table structure
+DESCRIBE users;
+
+-- Display all users
+SELECT * FROM users;
