@@ -7,13 +7,13 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     exit();
 }
 
-include 'db_config.php';
+include 'db_connect.php';
 
 $users = [];
 $error = "";
 
 try {
-    $stmt = $conn->query("SELECT id, firstname, lastname, email, created_at FROM users ORDER BY created_at DESC");
+    $stmt = $pdo->query("SELECT id, firstname, lastname, email, created_at FROM users ORDER BY created_at DESC");
     $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch(PDOException $e) {
     $error = "Database error: " . $e->getMessage();

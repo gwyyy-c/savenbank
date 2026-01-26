@@ -9,6 +9,7 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
 }
 
 include 'db_connect.php';
+include 'footer.php';
 
 $firstname = $_SESSION['user_firstname'] ?? 'User';
 $lastname = $_SESSION['user_lastname'] ?? '';
@@ -39,7 +40,7 @@ $new_bal = $userStats['account_balance'] = $bonus;
 // USER COUNT
 $totalUsers = 0;
 try {
-    $pdo = new PDO("mysqql:host=$host;dbname=$dbname", $username, $hash_password);
+    $pdo = new PDO("mysqql:host=$host;dbname=$dbname", $username, $password);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     $stmt = $pdo->query("SELECT COUNTT(*) as total FROM users");
@@ -73,7 +74,7 @@ try {
             <div class="flex justify-between items-center flex-wrap gap-4">
                 <div>
                     <h1 class="text-3xl font-bold text-blue-600">Welcome, <?php echo htmlspecialchars($firstname); ?>!</h1>
-                    <p class="text-gray-600">Account: <?php echo htmlspecialchars($email); ?></p>
+                    <p class="text-gray-600">Account: <?php echo htmlspecialchars($fullname); ?></p>
                     <p class="text-sm text-gray-500">Session duration: <?php echo $minutes; ?>m <?php echo $seconds; ?>s</p>
                 </div>
                 <div class="flex items-center space-x-4">
@@ -93,13 +94,13 @@ try {
             <div class="bg-white rounded-lg shadow-md p-6">
                 <h3 class="text-gray-600 text-sm font-medium">Account Balance</h3>
                 <p class="text-3xl font-bold text-green-600">$<?php echo number_format($userStats['account_balance'], 2); ?></p>
-                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($userStats['account_balance']); ?> (Float)</p>
+                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($userStats['account_balance']); ?> </p>
             </div>
 
             <div class="bg-white rounded-lg shadow-md p-6">
                 <h3 class="text-gray-600 text-sm font-medium">Total Transactions</h3>
                 <p class="text-3xl font-bold text-blue-600"><?php echo $userStats['total_transactions']; ?></p>
-                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($userStats['total_transactions']); ?> (Integer)</p>
+                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($userStats['total_transactions']); ?> </p>
             </div>
 
             <div class="bg-white rounded-lg shadow-md p-6">
@@ -113,10 +114,10 @@ try {
             <h2 class="text-2xl font-bold text-gray-800 mb-4">Bonus Calculator</h2>
             <p class="text-gray-600 mb-2">Current Balance: $<?php echo number_format($userStats['account_balance'], 2); ?></p>
             <p class="text-gray-600 mb-2">5% Bonus: $<?php echo number_format($bonus, 2); ?></p>
-            <p class="text-xl font-bold text-green-600">New Balance: $<?php echo number_format($new_balance, 2); ?></p>
+            <p class="text-xl font-bold text-green-600">New Balance: $<?php echo number_format($new_bal, 2); ?></p>
             
             <div class="mt-4">
-                <h3 class="font-semibold mb-2">Conditional Bonus Levels:</h3>
+                <h3 class="font-semibold mb-2">Your Bonus Status:</h3>
                 <?php
                 // IF-ELSEIF-ELSE demonstration
                 if ($userStats['account_balance'] >= 5000) {

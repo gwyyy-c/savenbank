@@ -26,7 +26,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $pdo) {
                 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
                 //Password verification
-                if (password_verify($hash_password, $user['hash_password'])) {
+                if (password_verify($password, $user['hash_password'])) {
                     $_SESSION['logged_in'] = true;
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_email'] = $user['email'];
