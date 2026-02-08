@@ -8,7 +8,7 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     exit();
 }
 
-include 'db_connect.php';
+include '../db_connect.php';
 include 'footer.php';
 
 $firstname = $_SESSION['user_firstname'] ?? 'User';
@@ -119,7 +119,7 @@ try {
             <div class="mt-4">
                 <h3 class="font-semibold mb-2">Your Bonus Status:</h3>
                 <?php
-                // IF-ELSEIF-ELSE demonstration
+                // HIERARCHY 
                 if ($userStats['account_balance'] >= 5000) {
                     echo '<p class="text-green-600">✓ Platinum tier: 10% bonus!</p>';
                 } elseif ($userStats['account_balance'] >= 2000) {
@@ -130,7 +130,6 @@ try {
                     echo '<p class="text-gray-600">✓ Bronze tier: 2% bonus!</p>';
                 }
                 
-                // SWITCH statement demonstration
                 echo '<h3 class="font-semibold mt-4 mb-2">Membership Benefits:</h3>';
                 switch ($userStats['membership_level']) {
                     case 'Platinum':

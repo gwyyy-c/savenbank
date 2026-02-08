@@ -19,7 +19,7 @@ try {
     $error = "Database error: " . $e->getMessage();
 }
 
-// Get current user info
+// GET CURRENT USER INFO
 $currentUserEmail = $_SESSION['user_email'] ?? '';
 ?>
 <!DOCTYPE html>

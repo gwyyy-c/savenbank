@@ -1,68 +1,342 @@
 <?php
-session_start();
-require_once 'db_connect.php';
 
-$errors = []; 
-$success = "";
-$formData = [];
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST');
+header('Access-Control-Allow-Header: Content-Type');
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $firstname = trim($_POST['firstname'] ?? '');
-    $lastname = trim($_POST['lastname'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $confirm_password = trim($_POST['confirm_password'] ?? '');
 
-    $formData = compact('firstname', 'lastname', 'email');
+if ($_SERVER ['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
 
-    // Validation - Notice I changed $error to $errors
-    if (empty($firstname)) {
-        $errors[] = "First name is required";
-    } elseif (strlen($firstname) < 2) {
-        $errors[] = "First name must be at least 2 characters";
+require_once ('db_connect.php');
+
+function sendVerificationEmail($email, $firstname, $verification_token) {
+    $subject = "Verify your SAVEnBank account";
+    $verification_link = "http://localhost/forms/api/emailverify.php?token=" . $verification_token;
+
+    $message = " 
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #81e0e7 0%, #8f5691 100%); color: white; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; }
+            .button { display: inline-block; padding: 12px 30px; background: #2563eb; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .footer { text-align: center; padding: 20px; font-size: 12px; color: #666; }
+        </style>
+    </head>
+    <body>
+        <div class='container'>
+            <div class='header'>
+                <h1>Welcome to SAVEnBank PH!</h1>
+            </div>
+            <div class='content'>
+                <p>Hello <strong>{$firstname}</strong>,</p>
+                <p>Thank you for registering with SAVEnBank PH. To complete your registration and activate your account, please verify your email address by clicking the button below:</p>
+                <p style='text-align: center;'>
+                    <a href='{$verification_link}' class='button'>Verify Email Address</a>
+                </p>
+                <p>Or copy and paste this link into your browser:</p>
+                <p style='word-break: break-all; background: #e9ecef; padding: 10px; border-radius: 5px;'>{$verification_link}</p>
+                <p><strong>This verification link will expire in 24 hours.</strong></p>
+                <p>If you didn't create an account with SAVEnBank PH, please ignore this email.</p>
+            </div>
+            <div class='footer'>
+                <p>&copy; 2026 SAVEnBank PH. All rights reserved.</p>
+            </div>
+        </div>
+    </body>
+    </html> 
+    ";
+
+    $headers = "MIME-Version: 1.0" . "\r\n";
+    $headers .= "Content-type:text/html;charset=UTF-8" . "\r\n";
+    $headers .= "From: SAVEnBank PH <noreply@savenbank.ph>" . "\r\n";
+
+    // SEND EMAIL
+    $sent = mail($email, $subject, $message, $headers);
+
+    return $sent;
+}
+
+// VALIDATE EMAIL (USING ABSTRACT API)
+function validateEmailWithAPI($email) {
+    $api_key = 'd242f654f9a34e7d8bcc42c08ab374d6';
+    
+    if ($api_key === 'd242f654f9a34e7d8bcc42c08ab374d6') {
+        return [
+            'is_valid' => true,
+            'message' => 'Email validation API not configured',
+            'quality_score' => 0.85
+        ];
     }
-
-    if (empty($lastname)) {
-        $errors[] = "Last name is required";
+    
+    $url = "https://emailreputation.abstractapi.com/v1/?api_key=d242f654f9a34e7d8bcc42c08ab374d6&email=" . urlencode($email);
+    
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+    
+    $response = curl_exec($ch);
+    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    
+    if ($http_code !== 200 || !$response) {
+        return [
+            'is_valid' => true,
+            'message' => 'Email validation service unavailable',
+            'quality_score' => 0.5
+        ];
     }
-
-    if (empty($email)) {
-        $errors[] = "Email is required";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Invalid email format";
+    
+    // CHECKS IF (1) EMAIL CAN RECEIVE MESSAGE, (2) IS IN CORRECT FORMAT, AND (3) IS A TEMPORARY EMAIL
+    $data = json_decode($response, true);
+    
+    if (!is_array($data)) {
+        return [
+            'is_valid' => true,
+            'message' => 'Email validation response invalid',
+            'quality_score' => 0.5
+        ];
     }
+    
+    $is_valid = (
+        ($data['deliverability'] ?? null) === 'DELIVERABLE' &&
+        ($data['is_valid_format']['value'] ?? false) === true &&
+        ($data['is_disposable_email']['value'] ?? false) === false
+    );
+    
+    return [
+        'is_valid' => $is_valid,
+        'message' => $is_valid ? 'Email validated successfully' : 'Invalid or disposable email address',
+        'quality_score' => $data['quality_score'] ?? 0,
+        'is_disposable' => $data['is_disposable_email']['value'] ?? false,
+        'details' => $data
+    ];
+}
 
-    if (empty($password)) {
-        $errors[] = "Please input a password";
-    } elseif (strlen($password) < 12) {
-        $errors[] = "Password must be at least 12 characters";
-    } elseif ($password !== $confirm_password) {
-        $errors[] = "Passwords do not match";
+// VERIFY CUSTOMER ACCOUNT WITH SOAP/WSDL
+function verifyCISAccountWithSOAP($email, $firstname, $lastname) {
+    try {
+        // CALL SOAP SERVICE WITH NULL WSDL
+        $client = new SoapClient(null, [
+            'uri' => 'http://localhost/forms/api/soap_server.php',
+            'location' => 'http://localhost/forms/api/soap_server.php',
+            'trace' => 1,
+            'exceptions' => true
+        ]);
+        
+        // CALL YOUR SOAP SERVICE METHOD
+        $response = $client->verifyCustomer([
+            'email' => $email,
+            'firstName' => $firstname,
+            'lastName' => $lastname
+        ]);
+        
+        // CHECK RESPONSE
+        if ($response->status === 'SUCCESS') {
+            return [
+                'is_verified' => true,
+                'account_number' => $response->accountNumber,
+                'customer_id' => $response->customerId,
+                'message' => $response->message
+            ];
+        } else {
+            return [
+                'is_verified' => false,
+                'message' => $response->message,
+                'account_number' => null,
+                'customer_id' => null
+            ];
+        }
+        
+    } catch (SoapFault $e) {
+        error_log("SOAP Error: " . $e->getMessage());
+        return [
+            'is_verified' => false,
+            'message' => 'SOAP service error: ' . $e->faultstring,
+            'account_number' => null,
+            'customer_id' => null
+        ];
+    } catch (Exception $e) {
+        error_log("Verification Error: " . $e->getMessage());
+        return [
+            'is_verified' => false,
+            'message' => 'Verification service unavailable',
+            'account_number' => null,
+            'customer_id' => null
+        ];
     }
+}
 
-    // If no validation errors, check database
-    if (empty($errors)) {
-        try {
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
-            $stmt->execute([$email]);
+// UNIQUE TOKEN VERIFICATION
+function verificationToken() {
+    return bin2hex(random_bytes(32)); 
+}
+
+//JSON RESPONSE
+function sendResponse($success, $message, $data = [], $http_code = 200) {
+    http_response_code($http_code);
+    echo json_encode([
+        'success' => $success,
+        'message' => $message,
+        'data' => $data,
+        'timestamp' => date('Y-m-d H:i:s')
+    ]);
+    exit();
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    die(json_encode(["success" => false, "message" => "Sorry, method not allowed..."]));
+}
+
+$input = file_get_contents('php://input');
+$data = json_decode($input, true);
+
+if (json_last_error() !== JSON_ERROR_NONE) {
+    sendResponse(false, 'Invalid JSON format', [], 400);
+}
+
+// SANITIZE AND VALIDATION
+$firstname = trim($data['firstname'] ?? '');
+$lastname = trim($data['lastname'] ?? '');
+$email = trim($data['email'] ?? '');
+$password = trim($data['password'] ?? '');
+$confirm_password = trim($data['confirm_password'] ?? '');
+
+$errors = [];
+
+if (empty($firstname)) {
+    $errors[] = "First name is required";
+} elseif (strlen($firstname) < 2) {
+    $errors[] = "First name must be at least 2 characters";
+}
+
+if (empty($lastname)) {
+    $errors[] = "Last name is required";
+}
+
+if (empty($email)) {
+    $errors[] = "Email is required";
+} elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $errors[] = "Invalid email format";
+}
+
+if (empty($password)) {
+    $errors[] = "Password is required";
+} elseif (strlen($password) < 12) {
+    $errors[] = "Password must be at least 12 characters";
+} elseif ($password !== $confirm_password) {
+    $errors[] = "Passwords do not match";
+}
+
+if (!empty($errors)) {
+    sendResponse(false, 'Validation failed', ['errors' => $errors], 422);
+}
+
+// VALIDATE EMAIL USING ABSTRACT API
+$emailValidation = validateEmailWithAPI($email);
+
+if (!$emailValidation['is_valid']) {
+    sendResponse(false, $emailValidation['message'], [
+        'errors' => ['Email validation failed: ' . $emailValidation['message']],
+        'validation_details' => $emailValidation
+    ], 422);
+}
+
+// VERIFY CUSTOMER ACCOUNT WITH SOAP API
+$soapVerification = verifyCISAccountWithSOAP($email, $firstname, $lastname);
+
+if (!$soapVerification['is_verified']) {
+    sendResponse(false, 'Account verification failed', [
+        'errors' => ['Could not verify your account: ' . $soapVerification['message']],
+        'verification_details' => $soapVerification
+    ], 422);
+}
+
+// STORE ACCOUNT DETAILS FROM SOAP RESPONSE
+$account_number = $soapVerification['account_number'];
+$customer_id = $soapVerification['customer_id'];
+
+// CHECK IF EMAIL ALREADY EXISTS
+try {
+    $stmt = $pdo->prepare("SELECT id, email_verified FROM users WHERE email = ?");
+    $stmt->execute([$email]);
+    
+    if ($stmt->rowCount() > 0) {
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        // ALLOW RE-REGISTRATION IF EMAIL EXIST BUT NOT YET VERIFIED
+        if ($user['email_verified'] == 0) {
+            $verification_token = verificationToken();
+            $token_expiry = date('Y-m-d H:i:s', strtotime('+24 hours'));
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
             
-            if ($stmt->rowCount() > 0) {
-                $errors[] = "Sorry, email already exists. Try logging in.";
-            } else {
-                // Proceed with Insert
-                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-                $sql = "INSERT INTO users (firstname, lastname, email, hash_password, created_at) 
-                        VALUES (?, ?, ?, ?, NOW())";
-                $stmt = $pdo->prepare($sql);
-                $stmt->execute([$firstname, $lastname, $email, $hashed_password]);
-
-                $success = "Great! Account created successfully.";
-                $formData = [];
-            }
-        } catch(PDOException $e) {
-            $errors[] = "Database error: " . $e->getMessage();
+            // UPDATE USERS IN DB (FOR VERIFICATION)
+            $sql = "UPDATE users SET 
+                    firstname = ?, 
+                    lastname = ?, 
+                    hash_password = ?, 
+                    verification_token = ?, 
+                    token_expiry = ?,
+                    account_number = ?,
+                    customer_id = ?,
+                    updated_at = NOW()
+                    WHERE email = ?";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([$firstname, $lastname, $hashed_password, $verification_token, $token_expiry, $account_number, $customer_id, $email]);
+            
+            // SEND VERIFICATION EMAIL
+            $emailSent = sendVerificationEmail($email, $firstname, $verification_token);
+            
+            sendResponse(true, 'Account updated. Please check your email to verify your account.', [
+                'email' => $email,
+                'email_sent' => $emailSent,
+                'message' => 'A verification link has been sent to your email address.'
+            ], 200);
+        } else {
+            sendResponse(false, 'Email already exists and is verified', ['errors' => ['This email is already registered and verified']], 409);
         }
     }
+    
+    // NEW USER WITH THE VERIFICATION TOKEN
+    $verification_token = verificationToken();
+    $token_expiry = date('Y-m-d H:i:s', strtotime('+24 hours'));
+    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+    
+    $sql = "INSERT INTO users (firstname, lastname, email, hash_password, verification_token, token_expiry, account_number, customer_id, email_verified, created_at) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NOW())";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$firstname, $lastname, $email, $hashed_password, $verification_token, $token_expiry, $account_number, $customer_id]);
+    
+    $user_id = $pdo->lastInsertId();
+    
+    $emailSent = sendVerificationEmail($email, $firstname, $verification_token);
+    
+    if (!$emailSent) {
+        error_log("Failed to send verification email to: " . $email);
+    }
+    
+    sendResponse(true, 'Account created successfully. Please check your email to verify your account.', [
+        'user_id' => $user_id,
+        'email' => $email,
+        'firstname' => $firstname,
+        'lastname' => $lastname,
+        'account_number' => $account_number,
+        'customer_id' => $customer_id,
+        'email_sent' => $emailSent,
+        'verification_required' => true,
+        'message' => 'A verification link has been sent to your email address. Please verify within 24 hours.'
+    ], 201);
+    
+} catch(PDOException $e) {
+    error_log("Database error: " . $e->getMessage());
+    sendResponse(false, 'Database error occurred', ['errors' => ['Unable to create account']], 500);
 }
 ?>
 
@@ -106,22 +380,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
                     <input type="text" name="firstname" placeholder="e.g. Juan" 
-                        value="<?php echo htmlspecialchars($formData['firstname'] ?? ''); ?>" required
+                        value="<?php echo htmlspecialchars($firstname ?? ''); ?>" required
                         class="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200 hover:border-blue-500">
-                        <!-- htmlspecialchars is a security function -->
+                        <!-- HTMLSPECIALCHARS IS A SECURITY FUNCTION -->
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
                     <input type="text" name="lastname" placeholder="e.g. Dela Cruz" 
-                        value="<?php echo htmlspecialchars($formData['lastname'] ?? ''); ?>" required 
+                        value="<?php echo htmlspecialchars($lastname ?? ''); ?>" required 
                         class="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200 hover:border-blue-500">
                 </div>
 
                 <div class="md:col-span-2">
                     <label class="mb-2 block text-sm font-medium text-gray-700">Email</label>
                     <input type="email" name="email" placeholder="e.g. jdelacruz@email.com" 
-                        value="<?php echo htmlspecialchars($formData['email'] ?? ''); ?>" required 
+                        value="<?php echo htmlspecialchars($email ?? ''); ?>" required 
                         class="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200 hover:border-blue-500">
                 </div>
 
