@@ -92,13 +92,11 @@ try {
             <div class="bg-white rounded-lg shadow-md p-6">
                 <h3 class="text-gray-600 text-sm font-medium">Account Balance</h3>
                 <p class="text-3xl font-bold text-green-600">$<?php echo number_format($userStats['account_balance'], 2); ?></p>
-                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($userStats['account_balance']); ?> </p>
             </div>
 
             <div class="bg-white rounded-lg shadow-md p-6">
                 <h3 class="text-gray-600 text-sm font-medium">Total Transactions</h3>
                 <p class="text-3xl font-bold text-blue-600"><?php echo $userStats['total_transactions']; ?></p>
-                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($userStats['total_transactions']); ?> </p>
             </div>
 
             <div class="bg-white rounded-lg shadow-md p-6">
@@ -131,19 +129,19 @@ try {
                 echo '<h3 class="font-semibold mt-4 mb-2">Membership Benefits:</h3>';
                 switch ($userStats['membership_level']) {
                     case 'Platinum':
-                        echo '<p>• All Gold benefits plus priority support</p>';
+                        echo '<p> All Gold benefits plus priority support</p>';
                         break;
                     case 'Gold':
-                        echo '<p>• All Silver benefits plus monthly bonuses</p>';
+                        echo '<p> All Silver benefits plus monthly bonuses</p>';
                         break;
                     case 'Silver':
-                        echo '<p>• All Bronze benefits plus free transactions</p>';
+                        echo '<p> All Bronze benefits plus free transactions</p>';
                         break;
                     case 'Bronze':
-                        echo '<p>• Basic account features</p>';
+                        echo '<p> Basic account features</p>';
                         break;
                     default:
-                        echo '<p>• Standard features</p>';
+                        echo '<p> Standard features</p>';
                         break;
                 }
 

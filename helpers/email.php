@@ -46,9 +46,9 @@ function sendVerificationEmail($email, $firstname, $verification_token) {
     $headers .= "From: SAVEnBank PH <noreply@savenbank.ph>" . "\r\n";
 
     // SEND EMAIL
-    $sent = mail($email, $subject, $message, $headers);
+    // $sent = mail($email, $subject, $message, $headers);
 
-    return $sent;
+    // return $sent;
 }
 
 // VALIDATE EMAIL (USING ABSTRACT API)

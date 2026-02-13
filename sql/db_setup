@@ -57,4 +57,38 @@ ADD INDEX idx_email_verified (email_verified);
 ALTER TABLE users ADD COLUMN account_number VARCHAR(50);
 ALTER TABLE users ADD COLUMN customer_id VARCHAR(100);
 
+-- ===== CREATE TRANSACTIONS TABLE =====
 
+CREATE TABLE IF NOT EXISTS transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    type VARCHAR(50) NOT NULL DEFAULT 'unknown',
+    amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    description TEXT,
+    status VARCHAR(50) NOT NULL DEFAULT 'pending',
+    reference_number VARCHAR(100) UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== CREATE INDEXES FOR PERFORMANCE =====
+
+CREATE INDEX idx_user_id ON transactions(user_id);
+CREATE INDEX idx_status ON transactions(status);
+CREATE INDEX idx_type ON transactions(type);
+CREATE INDEX idx_created_at ON transactions(created_at);
+CREATE INDEX idx_reference_number ON transactions(reference_number);
+
+-- ===== ALTER USERS TABLE (ADD ACCOUNT BALANCE) =====
+-- Add balance column to users table if it doesn't exist
+
+ALTER TABLE users 
+ADD COLUMN IF NOT EXISTS balance DECIMAL(12, 2) DEFAULT 0.00 AFTER email_verified,
+ADD COLUMN IF NOT EXISTS account_number VARCHAR(20) UNIQUE AFTER balance;
+
+-- ===== GENERATE ACCOUNT NUMBERS FOR EXISTING USERS =====
+
+UPDATE users 
+SET account_number = CONCAT('SAV', LPAD(id, 10, '0'))
+WHERE account_number IS NULL;

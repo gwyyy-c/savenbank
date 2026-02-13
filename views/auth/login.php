@@ -1,7 +1,6 @@
 <?php 
-require_once '../../views/layouts/header.php'; 
 
-// session_start();
+session_start();
 
 require_once '../../config/config.php';
 require_once '../../config/db_connect.php';
@@ -38,7 +37,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $pdo) {
                     $_SESSION['login_time'] = time();
 
                     //REDIRECT TO THE DASHBOARD
-                    header("Location: dashboard.php");
+                    header("Location: ../../views/dashboard/dashboard.php");
                     exit();
                 } else {
                     $errors[] = "Invalid password. Try again";
@@ -53,6 +52,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $pdo) {
 }
     
 ?>
+<?php require_once '../../views/layouts/header.php';  ?>
+
 
 <div class="bg-radial-blue flex items-center justify-center min-h-screen">
 
