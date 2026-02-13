@@ -56,3 +56,5 @@ ADD INDEX idx_email_verified (email_verified);
 
 ALTER TABLE users ADD COLUMN account_number VARCHAR(50);
 ALTER TABLE users ADD COLUMN customer_id VARCHAR(100);
+
+

@@ -3,39 +3,32 @@ session_start();
 
 // Check if user is logged in
 if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
-    header("Location: login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
-include 'db_connect.php';
+require_once '../../config/config.php';
+require_once '../../config/db_connect.php';
+require_once '../../helpers/functions.php';
+require_once '../../models/user_list.php';
+require_once '../../views/layouts/header.php';
 
 $users = [];
 $error = "";
 
 try {
-    $stmt = $pdo->query("SELECT id, firstname, lastname, email, created_at FROM users ORDER BY created_at DESC");
-    $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
-} catch(PDOException $e) {
-    $error = "Database error: " . $e->getMessage();
+    $userListModel = new UserList($pdo);
+    $users = $userListModel->getAll();
+} catch(Exception $e) {
+    error_log("Error loading users: " . $e->getMessage());
+    $error = "Database error: Unable to load users";
 }
 
 // GET CURRENT USER INFO
 $currentUserEmail = $_SESSION['user_email'] ?? '';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User List - SAVEnBank PH</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .bg-radial-blue {
-            background: radial-gradient(circle at center, #81e0e7 0%, #8f5691 100%);
-        }
-    </style>
-</head>
-<body class="bg-radial-blue min-h-screen p-6">
+
+<main class="bg-radial-blue min-h-screen p-6">
     
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
@@ -47,7 +40,7 @@ $currentUserEmail = $_SESSION['user_email'] ?? '';
                 </div>
                 <div class="flex gap-2">
                     <a href="dashboard.php" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Back to Dashboard</a>
-                    <a href="logout.php" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Logout</a>
+                    <a href="../../logout.php" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Logout</a>
                 </div>
             </div>
         </div>
@@ -142,7 +135,7 @@ $currentUserEmail = $_SESSION['user_email'] ?? '';
             <div class="bg-white rounded-lg shadow-md p-6">
                 <h3 class="text-gray-600 text-sm font-medium">Total Users</h3>
                 <p class="text-3xl font-bold text-blue-600"><?php echo count($users); ?></p>
-                <p class="text-sm text-gray-500 mt-2">Type: <?php echo gettype($users); ?> (Array)</p>
+                <p class="text-sm text-gray-500 mt-2">Registered members</p>
             </div>
 
             <div class="bg-white rounded-lg shadow-md p-6">
@@ -178,5 +171,6 @@ $currentUserEmail = $_SESSION['user_email'] ?? '';
             </div>
         </div>
     </div>
-</body>
-</html>
+</main>
+
+<?php require_once '../../views/layouts/footer.php'; ?>

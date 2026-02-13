@@ -1,19 +1,21 @@
-<?php 
+<?php
 
 session_start();
 
-
 if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
-    header("Location: login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
-include '../db_connect.php';
-include 'footer.php';
+// LOAD DATABASE CONNECTION
+require_once '../../config/config.php';
+require_once '../../config/db_connect.php';
+require_once '../../helpers/functions.php';
+require_once '../../views/layouts/header.php';
 
 $firstname = $_SESSION['user_firstname'] ?? 'User';
 $lastname = $_SESSION['user_lastname'] ?? '';
-$email = $_SESSION['user_lastname'] ?? '';
+$email = $_SESSION['user_email'] ?? '';
 $login_time = $_SESSION['login_time'] ?? time();
 
 
@@ -34,40 +36,36 @@ $initials = strtoupper(substr($firstname, 0, 1) . substr($lastname, 0, 1));
 
 //USER STATUS
 $bonus = $userStats['account_balance'] * 0.05;
-$new_bal = $userStats['account_balance'] = $bonus;
+$new_bal = $userStats['account_balance'] + $bonus;
 
 
 // USER COUNT
 $totalUsers = 0;
 try {
-    $pdo = new PDO("mysqql:host=$host;dbname=$dbname", $username, $password);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    $stmt = $pdo->query("SELECT COUNTT(*) as total FROM users");
-    $result = $stmt->fetch(PDO::FETCH_ASSOC);
-    $totalUsers = $result['total'];
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $stmt = $pdo->query("SELECT COUNT(*) as total FROM users");
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        $totalUsers = (int)($result['total'] ?? 0);
+    } elseif (isset($host, $dbname, $username, $password)) {
+        // Fallback: try to create a local PDO if credentials are available
+        $localPdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $username, $password);
+        $localPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $stmt = $localPdo->query("SELECT COUNT(*) as total FROM users");
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        $totalUsers = (int)($result['total'] ?? 0);
+    } else {
+        $totalUsers = 0;
+    }
 
 } catch(PDOException $e) {
-    $totalUsers = 0;   
+    error_log('Dashboard DB error: ' . $e->getMessage());
+    $totalUsers = 0;
 }
 
 
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - SAVEnBank PH</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .bg-radial-blue {
-            background: radial-gradient(circle at center, #81e0e7 0%, #8f5691 100%);
-        }
-    </style>
-</head>
-<body class="bg-radial-blue min-h-screen p-6">
+<main class="bg-radial-blue min-h-screen p-6">
     
     <div class="max-w-6xl mx-auto">
         <div class="bg-white rounded-lg shadow-md p-6 mb-6">
@@ -83,7 +81,7 @@ try {
                     </div>
                     <div class="flex flex-col gap-2">
                         <a href="user_list.php" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 text-center text-sm">View Users</a>
-                        <a href="logout.php" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 text-center text-sm">Logout</a>
+                        <a href="../../logout.php" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 text-center text-sm">Logout</a>
                     </div>
                 </div>
             </div>
@@ -134,20 +132,24 @@ try {
                 switch ($userStats['membership_level']) {
                     case 'Platinum':
                         echo '<p>• All Gold benefits plus priority support</p>';
+                        break;
                     case 'Gold':
                         echo '<p>• All Silver benefits plus monthly bonuses</p>';
+                        break;
                     case 'Silver':
                         echo '<p>• All Bronze benefits plus free transactions</p>';
+                        break;
                     case 'Bronze':
                         echo '<p>• Basic account features</p>';
                         break;
                     default:
                         echo '<p>• Standard features</p>';
+                        break;
                 }
 
                 ?>
             </div>
         </div>
     </div>
-</body>
-</html>
+</main>
+<?php require_once '../../views/layouts/footer.php'; ?>

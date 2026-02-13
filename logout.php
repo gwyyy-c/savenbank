@@ -10,21 +10,11 @@ if (isset($_COOKIE[session_name()])) {
     setcookie(session_name(), '', time() - 3600, '/');
 }
 session_destroy();
+
+require_once 'views/layouts/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Logged Out - SAVEnBank PH</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .bg-radial-blue {
-            background: radial-gradient(circle at center, #81e0e7 0%, #8f5691 100%);
-        }
-    </style>
-</head>
-<body class="bg-radial-blue flex items-center justify-center min-h-screen">
+
+<div class="bg-radial-blue flex items-center justify-center min-h-screen">
 
     <div class="bg-white p-8 m-10 shadow-md w-full max-w-md rounded-lg text-center">
         <div class="mb-6">
@@ -37,10 +27,10 @@ session_destroy();
         <p class="text-gray-600 mb-6">Goodbye, <?php echo htmlspecialchars($username); ?>! Logged out.</p>
         
         <div class="space-y-3">
-            <a href="login.php" class="block w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-200 font-semibold">
+            <a href="views/auth/login.php" class="block w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-200 font-semibold">
                 Login Again
             </a>
-            <a href="index.php" class="block w-full bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700 transition duration-200 font-semibold">
+            <a href="views/auth/register.php" class="block w-full bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700 transition duration-200 font-semibold">
                 Create New Account
             </a>
         </div>
@@ -53,8 +43,9 @@ session_destroy();
     <!-- REDIRECT-->
     <script>
         setTimeout(function() {
-            window.location.href = 'login.php';
+            window.location.href = 'views/auth/login.php';
         }, 5000);
     </script>
-</body>
-</html>
+</div>
+
+<?php require_once 'views/layouts/footer.php'; ?>

@@ -1,18 +1,21 @@
 <?php 
+require_once '../../views/layouts/header.php'; 
 
-session_start();
+// session_start();
 
-include 'db_connect.php';
+require_once '../../config/config.php';
+require_once '../../config/db_connect.php';
+require_once '../../helpers/functions.php';
 
 //Variables
 $errors = [];
-$email = ' ';
+$email = '';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST" && $pdo) {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    $email = strtoLower($email); //email are lowercase
+    $email = strtolower($email); // email format to lowercase   
 
     //VALIDATION
     if (empty($email) || empty($password)) {
@@ -48,23 +51,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $pdo) {
         }
     }
 }
-                    
-//
+    
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - SAVEnBank PH</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .bg-radial-blue {
-            background: radial-gradient(circle at center, #81e0e7 0%, #8f5691 100%);
-        }
-    </style>
-</head>
-<body class="bg-radial-blue flex items-center justify-center min-h-screen">
+
+<div class="bg-radial-blue flex items-center justify-center min-h-screen">
 
     <div class="bg-white p-8 m-10 shadow-md w-full max-w-md rounded-lg">
         <h2 class="text-4xl font-bold mb-4 text-center text-blue-600">LOGIN</h2>
@@ -104,5 +94,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $pdo) {
             Don't have an account? <a href="register.php" class="text-blue-600 hover:underline">Sign up</a>
         </p>
     </div>
-</body>
-</html>
+</div>
+
+<?php require_once '../../views/layouts/footer.php'; ?>

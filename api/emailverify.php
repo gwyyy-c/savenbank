@@ -1,19 +1,10 @@
 <?php 
 
 header('Content-Type: application/json');
-require_once '../db_connect.php';
-
-//JSON RESPONSE
-function sendResponse($success, $message, $data = [], $http_code = 200) {
-    http_response_code($http_code);
-    echo json_encode([
-        'success' => $success,
-        'message' => $message,
-        'data' => $data,
-        'timestamp' => date('Y-m-d H:i:s')
-    ]);
-    exit();
-}
+require_once '../config/config.php';
+require_once '../config/db_connect.php';
+require_once '../helpers/functions.php';
+require_once '../helpers/email.php';
 
 // VERIFICATION TOKEN FROM
 $token = $_GET['token'] ?? '';
